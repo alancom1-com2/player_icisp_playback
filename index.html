@@ -604,6 +604,19 @@
     .lyrics-scroll.mode-chords { font-size:clamp(16px,4.8vw,23px); }
     .lyrics-scroll.mode-chords .line-lyric, .lyrics-scroll.mode-chords .line-chord, .lyrics-scroll.mode-chords .line-intro { font-size:inherit; white-space:pre; }
     @media(max-width:340px) { .controls { gap:3px; } .mode-buttons button { padding:0 4px; font-size:.63rem; } }
+
+    .controls, body.reading .controls { display:grid; grid-template-columns:minmax(56px,1fr) auto auto auto minmax(90px,1fr); padding:0; gap:6px; }
+    .control-left { display:flex; align-items:center; gap:3px; min-width:0; }
+    .top-back { display:none; border:0; background:none; color:white; padding:0; width:25px; height:32px; cursor:pointer; flex-shrink:0; }
+    .top-back svg { width:23px; height:23px; }
+    body.reading .top-back { display:grid; place-items:center; }
+    body.reading .controls .search-trigger, .controls .search-trigger { display:grid; position:static; flex-shrink:0; }
+    body.reading .search-trigger { width:27px; }
+    body.reading .search-trigger svg { width:23px; height:23px; }
+    body.reading .mode-buttons, .mode-buttons { display:flex; }
+    .mode-buttons button, #btn-open-lyrics { color:white; background:transparent; }
+    .mode-buttons button.on, #btn-open-lyrics.on { color:#FFD700; background:rgba(255,215,0,.19); }
+    @media(max-width:360px) { .controls, body.reading .controls { gap:3px; grid-template-columns:minmax(53px,1fr) auto auto auto minmax(82px,1fr); } .mode-buttons button { padding:0 4px; } }
 </style>
 </head>
 <body>
@@ -631,11 +644,11 @@
       </div>
 
       <div class="controls">
-        <button class="search-trigger" id="search-trigger" onclick="toggleSearch()" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+        <div class="control-left"><button class="top-back" onclick="closeLyricsView()" aria-label="Voltar à lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button class="search-trigger" id="search-trigger" onclick="if(document.body.classList.contains('reading')) { closeLyricsView(); if(document.getElementById('search-box').hidden) toggleSearch(); } else toggleSearch();" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
         <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Play / Pause">▶</button>
         <button class="ctrl-btn" onclick="nextTrack()" title="Próxima">⏭</button>
-        <div class="mode-buttons"><button class="icon-action chord-toggle on side-control cifra-control" id="btn-open-lyrics" onclick="showSelectedLyrics(false)" title="Mostrar letra">LETRA</button><button class="icon-action mode-button" id="btn-open-chords" onclick="showSelectedLyrics(true)" title="Mostrar cifra">CIFRA</button></div>
+        <div class="mode-buttons"><button class="icon-action mode-button" id="btn-open-lyrics" aria-pressed="false" onclick="showSelectedLyrics(false)" title="Mostrar letra">LETRA</button><button class="icon-action mode-button" id="btn-open-chords" aria-pressed="false" onclick="showSelectedLyrics(true)" title="Mostrar cifra">CIFRA</button></div>
       </div>
 
       <audio id="audio-el" preload="metadata"></audio>
@@ -660,7 +673,6 @@
         </div>
       </div>
     </section>
-<div class="reading-actions" id="reading-actions"><div class="reading-left"><button class="icon-action reading-back" onclick="closeLyricsView()" aria-label="Voltar à lista"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button class="reading-search" onclick="closeLyricsView(); if(document.getElementById('search-box').hidden) toggleSearch();" aria-label="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div><button class="icon-action chord-toggle on" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true">CIFRA</button></div>
   </div>
 
   <!-- Barra de Navegação Inferior (Pastas / Categorias) -->
@@ -741,14 +753,11 @@
     }
 
     function updateChordToggleButton() {
-      const btn = document.getElementById('btn-toggle-chords');
-      if (!btn) return;
-      if (showChords) {
-        btn.classList.add('on');
-        btn.textContent = 'CIFRA'; btn.setAttribute('aria-pressed', 'true');
-      } else {
-        btn.classList.remove('on');
-        btn.textContent = 'CIFRA'; btn.setAttribute('aria-pressed', 'false');
+      const reading = document.body.classList.contains('reading');
+      for (const [id, active] of [['btn-open-lyrics', reading && !showChords], ['btn-open-chords', reading && showChords]]) {
+        const btn = document.getElementById(id);
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-pressed', String(active));
       }
     }
 
@@ -1061,6 +1070,7 @@
       renderLyricsContent(track);
 
       document.body.classList.add('reading');
+      updateChordToggleButton();
       document.getElementById('lyrics-stage').classList.add('active');
       document.getElementById('playlist-card').classList.add('hidden');
       document.getElementById('main-header').style.display = 'block';
@@ -1069,6 +1079,7 @@
 
     function closeLyricsView() {
       document.body.classList.remove('reading');
+      updateChordToggleButton();
       document.getElementById('lyrics-stage').classList.remove('active');
       document.getElementById('playlist-card').classList.remove('hidden');
       document.getElementById('main-header').style.display = 'block';
