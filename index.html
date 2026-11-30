@@ -617,6 +617,13 @@
     .mode-buttons button, #btn-open-lyrics { color:white; background:transparent; }
     .mode-buttons button.on, #btn-open-lyrics.on { color:#FFD700; background:rgba(255,215,0,.19); }
     @media(max-width:360px) { .controls, body.reading .controls { gap:3px; grid-template-columns:minmax(53px,1fr) auto auto auto minmax(82px,1fr); } .mode-buttons button { padding:0 4px; } }
+
+    .fixed-search { position:relative; flex:0 0 auto; width:100%; }
+    .fixed-search svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:rgba(255,255,255,.65); pointer-events:none; }
+    .fixed-search #search-box { display:block; width:100%; margin:0; padding:8px 10px 8px 35px; font-size:16px; }
+    .fixed-search #search-box:focus::placeholder { color:transparent; }
+    .lyrics-scroll.mode-chords, .lyrics-scroll.mode-lyrics-only { font-size:1.15rem; }
+    .lyrics-scroll.mode-chords .line-lyric, .lyrics-scroll.mode-chords .line-chord, .lyrics-scroll.mode-chords .line-intro { font-size:inherit; }
 </style>
 </head>
 <body>
@@ -644,7 +651,7 @@
       </div>
 
       <div class="controls">
-        <div class="control-left"><button class="top-back" onclick="closeLyricsView()" aria-label="Voltar à lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button class="search-trigger" id="search-trigger" onclick="if(document.body.classList.contains('reading')) { closeLyricsView(); if(document.getElementById('search-box').hidden) toggleSearch(); } else toggleSearch();" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
+        <div class="control-left"><button class="top-back" onclick="closeLyricsView()" aria-label="Voltar à lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button></div>
         <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Play / Pause">▶</button>
         <button class="ctrl-btn" onclick="nextTrack()" title="Próxima">⏭</button>
@@ -654,10 +661,10 @@
       <audio id="audio-el" preload="metadata"></audio>
     </section>
 
+    <div class="fixed-search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" class="search-input" id="search-box" aria-label="Buscar música pelo nome ou número" placeholder="Buscar pelo nome ou número..." oninput="if(document.body.classList.contains('reading')) closeLyricsView(); renderPlaylist()" /></div>
     <!-- Lista de Músicas da Categoria Ativa -->
     <section class="card playlist-card" id="playlist-card">
       <span id="playlist-label" hidden><span id="count">0</span></span>
-      <input hidden type="search" class="search-input" id="search-box" placeholder="Buscar música pelo nome ou número..." oninput="renderPlaylist()" />
       <ul id="playlist"></ul>
     </section>
     <section class="lyrics-stage" id="lyrics-stage">
@@ -957,13 +964,6 @@
     }
 
 
-    function toggleSearch() {
-      const input = document.getElementById('search-box');
-      input.hidden = !input.hidden;
-      document.getElementById('search-trigger').setAttribute('aria-expanded', String(!input.hidden));
-      if (!input.hidden) input.focus();
-      else { input.value = ''; renderPlaylist(); }
-    }
     function fitLyricsWidth() {
       const el = document.getElementById('lyrics-display');
       if (!el.clientWidth || !el.classList.contains('mode-chords')) return;
