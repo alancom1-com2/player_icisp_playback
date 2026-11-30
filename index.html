@@ -557,9 +557,29 @@
     .controls { padding-left: 84px; }
     @media(max-width:380px) { .search-trigger { left: 40px; width: 25px; } .controls { padding-left: 68px; padding-right: 40px; } .cifra-control { font-size: .69rem; } }
     @media(max-height:600px) { body.reading #playlist { max-height:145px; } }
-    .lyrics-scroll.mode-chords { font-size: 1.84rem; }
+    .lyrics-scroll.mode-chords { font-size: var(--fit-font, 1.55rem); }
     .chord-group { min-width: 0; }
     .chord-group .line-chord, .chord-group .line-lyric, .chord-group .line-intro { font-size: inherit; }
+
+    body { padding: 6px 8px 76px; }
+    .container, body.reading .container { height: calc(100dvh - 82px); gap: 6px; min-height: 0; }
+    #player-card { flex: 0 0 auto; padding: 8px 10px; }
+    #player-card #track-title { display: block; }
+    #player-card #track-artist { margin-bottom: 5px; }
+    #player-card .progress-wrap { margin-bottom: 5px; }
+    .playlist-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 6px; }
+    .playlist-card #playlist { flex: 1 1 0; min-height: 0; max-height: none; overflow-y: auto; }
+    body.reading .playlist-card.hidden { display: none; }
+    body.reading .lyrics-stage.active { flex: 1 1 0; min-height: 0; max-height: none; }
+    .reading-actions { display: none; }
+    body.reading .reading-actions { display: flex; justify-content: space-between; flex: 0 0 auto; }
+    .reading-actions button { width: 44px; height: 44px; border-radius: 50%; padding: 0; justify-content: center; font-weight: 800; }
+    .reading-back { border-color: rgba(255,215,0,.65); background: rgba(255,215,0,.14); }
+    body.reading .controls { padding: 0; }
+    body.reading .controls .side-control, body.reading .search-trigger { display: none; }
+    .list-control svg { width: 24px; height: 24px; }
+    #btn-open-lyrics { color: #FFD700; }
+    #lyrics-category-label[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -570,19 +590,7 @@
     </header>
 
     <!-- Tela de Letra (abre automaticamente ao clicar em uma música) -->
-    <section class="lyrics-stage" id="lyrics-stage">
-      <div class="lyrics-category-tag" id="lyrics-category-label">Hinos • ICISP</div>
 
-      <div class="lyrics-scroll mode-chords" id="lyrics-display"></div>
-
-      <div class="lyrics-editor" id="lyrics-editor">
-        <textarea class="lyrics-textarea" id="lyrics-textarea" placeholder="Cole ou edite aqui a letra e as cifras desta música..."></textarea>
-        <div style="display:flex;gap:8px;">
-          <button class="btn-gradient" style="flex:1;" onclick="saveCurrentLyric()">Salvar Letra</button>
-          <button class="icon-action" onclick="toggleLyricsEditor()">Cancelar</button>
-        </div>
-      </div>
-    </section>
 
     <!-- Player Colorido (desce e fica compacto quando a letra está aberta) -->
     <section class="card now-playing" id="player-card">
@@ -599,12 +607,12 @@
       </div>
 
       <div class="controls">
-        <button class="icon-action side-control list-control" onclick="closeLyricsView(); document.getElementById('playlist-card').scrollIntoView({block:'nearest'});" title="Voltar à lista" aria-label="Voltar à lista"><svg width="40" height="28" viewBox="0 0 44 30" aria-hidden="true"><defs><linearGradient id="list-gradient" x2="1" y2="1"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M1 15 14 2 V7 H42 V23 H14 V28 Z" fill="url(#list-gradient)"/><text x="25" y="18.5" text-anchor="middle" fill="white" font-size="9" font-weight="800">LISTA</text></svg></button>
+        <button class="icon-action side-control list-control" onclick="closeLyricsView(); document.getElementById('playlist-card').scrollIntoView({block:'nearest'});" title="Voltar à lista" aria-label="Voltar à lista"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>
         <button class="search-trigger" id="search-trigger" onclick="toggleSearch()" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
         <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Play / Pause">▶</button>
         <button class="ctrl-btn" onclick="nextTrack()" title="Próxima">⏭</button>
-        <button class="icon-action chord-toggle on side-control cifra-control" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true" title="Mostrar ou ocultar cifras">CIFRA</button>
+        <button class="icon-action chord-toggle on side-control cifra-control" id="btn-open-lyrics" onclick="showSelectedLyrics()" title="Mostrar letra">LETRA</button>
       </div>
 
       <audio id="audio-el" preload="metadata"></audio>
@@ -616,6 +624,20 @@
       <input hidden type="search" class="search-input" id="search-box" placeholder="Buscar música pelo nome ou número..." oninput="renderPlaylist()" />
       <ul id="playlist"></ul>
     </section>
+    <section class="lyrics-stage" id="lyrics-stage">
+      <div class="lyrics-category-tag" hidden id="lyrics-category-label">Hinos • ICISP</div>
+
+      <div class="lyrics-scroll mode-chords" id="lyrics-display"></div>
+
+      <div class="lyrics-editor" id="lyrics-editor">
+        <textarea class="lyrics-textarea" id="lyrics-textarea" placeholder="Cole ou edite aqui a letra e as cifras desta música..."></textarea>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-gradient" style="flex:1;" onclick="saveCurrentLyric()">Salvar Letra</button>
+          <button class="icon-action" onclick="toggleLyricsEditor()">Cancelar</button>
+        </div>
+      </div>
+    </section>
+<div class="reading-actions" id="reading-actions"><button class="icon-action reading-back" onclick="closeLyricsView()" aria-label="Voltar à lista"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><button class="icon-action chord-toggle on" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true">CIFRA</button></div>
   </div>
 
   <!-- Barra de Navegação Inferior (Pastas / Categorias) -->
@@ -917,18 +939,17 @@
       const available = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      const target = 1.84 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-      for (const group of el.querySelectorAll('.chord-group')) {
-        let ratio = 1;
-        for (const line of group.children) {
-          const st = getComputedStyle(line);
-          ctx.font = `${st.fontWeight} ${target}px ${st.fontFamily}`;
-          const value = line.classList.contains('line-lyric') ? line.textContent.toLocaleUpperCase('pt-BR') : line.textContent;
-          const width = ctx.measureText(value).width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) + parseFloat(st.borderLeftWidth);
-          if (width > available) ratio = Math.min(ratio, available / width);
-        }
-        group.style.fontSize = `${target * ratio}px`;
+      const target = 1.55 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      let size = target;
+      for (const line of el.querySelectorAll('.line-chord, .line-lyric, .line-intro')) {
+        const st = getComputedStyle(line);
+        ctx.font = `${st.fontWeight} ${target}px ${st.fontFamily}`;
+        const value = line.classList.contains('line-lyric') ? line.textContent.toLocaleUpperCase('pt-BR') : line.textContent;
+        const width = ctx.measureText(value).width;
+        const extra = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) + parseFloat(st.borderLeftWidth) + parseFloat(st.borderRightWidth);
+        if (width > 0) size = Math.min(size, target * Math.max(1, available - extra) / width);
       }
+      el.style.setProperty('--fit-font', `${Math.floor(size * 100) / 100}px`);
     }
     new ResizeObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'));
     new MutationObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'), {childList:true, attributes:true, attributeFilter:['class']});
@@ -985,6 +1006,13 @@
       display.scrollTop = 0;
     }
 
+    function showSelectedLyrics() {
+      const cat = getActiveCategory();
+      if (currentIndex < 0 || !cat.tracks[currentIndex]) { showToast('Selecione uma música primeiro.'); return; }
+      showChords = false;
+      updateChordToggleButton();
+      openLyricsView(cat.tracks[currentIndex], cat);
+    }
     function openLyricsView(track, cat) {
       document.getElementById('lyrics-category-label').textContent = displayTitle(track);
       const display = document.getElementById('lyrics-display');
@@ -996,7 +1024,7 @@
 
       document.body.classList.add('reading');
       document.getElementById('lyrics-stage').classList.add('active');
-      document.getElementById('playlist-card').classList.remove('hidden');
+      document.getElementById('playlist-card').classList.add('hidden');
       document.getElementById('main-header').style.display = 'none';
       document.getElementById('player-card').classList.add('compact');
     }
@@ -1094,7 +1122,7 @@
       candidateUrls = buildCandidateUrls(t, cat.folder);
       candidateIdx = 0;
       tryCurrentCandidate(autoStart);
-      openLyricsView(t, cat);
+      if (document.body.classList.contains('reading')) openLyricsView(t, cat);
     }
 
     function togglePlay() {
@@ -1104,9 +1132,7 @@
         return;
       }
       if (audioEl.paused) {
-        if (currentIndex >= 0 && cat.tracks[currentIndex]) {
-          openLyricsView(cat.tracks[currentIndex], cat);
-        }
+        
         if (!audioEl.src || audioEl.error || candidateIdx >= candidateUrls.length) {
           candidateIdx = 0;
           tryCurrentCandidate(true);
