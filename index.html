@@ -622,13 +622,20 @@
     .fixed-search svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:rgba(255,255,255,.65); pointer-events:none; }
     .fixed-search #search-box { display:block; width:100%; margin:0; padding:8px 10px 8px 35px; font-size:16px; }
     .fixed-search #search-box:focus::placeholder { color:transparent; }
-    .lyrics-scroll.mode-chords, .lyrics-scroll.mode-lyrics-only { font-size:1.15rem; }
+    .lyrics-scroll.mode-chords, .lyrics-scroll.mode-lyrics-only { font-size:.68rem; }
+    @media(max-width:340px) { .lyrics-scroll.mode-chords, .lyrics-scroll.mode-lyrics-only { font-size:.63rem; } }
     .lyrics-scroll.mode-chords .line-lyric, .lyrics-scroll.mode-chords .line-chord, .lyrics-scroll.mode-chords .line-intro { font-size:inherit; }
 
     #main-header { flex: 0 0 auto; padding: 12px 0 10px; text-align: center; }
     #main-header .brand-logo { display: block; width: clamp(62px, 11dvh, 94px); height: auto; margin: 0 auto; }
     #category-subtitle { display: none !important; }
 </style>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <meta name="theme-color" content="#0d0415" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ICISP" />
 </head>
 <body>
   <div class="container">
