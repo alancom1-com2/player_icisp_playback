@@ -516,6 +516,39 @@
     .now-playing.compact .ctrl-btn.play-main { width: 42px; height: 42px; }
     .bottom-nav { overflow-x: auto; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
     .lyrics-editor.open { overflow-y: auto; min-height: 0; }
+
+    .lyrics-category-tag { font-size: .96rem; font-weight: 700; color: #fff; margin: 2px 0 5px; }
+    body.reading .container { height: calc(100dvh - 80px); }
+    body.reading .lyrics-stage.active { flex: 1 1 0; min-height: 100px; }
+    .lyrics-scroll.mode-chords { font-size: .92rem; }
+    .lyrics-scroll.mode-lyrics-only { font-size: 1.15rem; }
+    .controls { position: relative; gap: 10px; padding: 0 54px; }
+    .side-control { position: absolute; width: 44px; height: 44px; padding: 0; justify-content: center; font-size: .7rem; border-radius: 50%; }
+    .list-control { left: 0; flex-direction: column; gap: 0; font-size: 1rem; }
+    .list-control small { font-size: .62rem; }
+    .cifra-control { right: 0; }
+    body.reading .playlist-card { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; padding: 6px 8px; overflow: hidden; }
+    body.reading .playlist-header { margin-bottom: 3px; line-height: 14px; }
+    body.reading .search-input { margin-bottom: 4px; padding: 5px 9px; flex-shrink: 0; }
+    body.reading #playlist { flex: 0 0 auto; min-height: 0; max-height: 108px; gap: 3px; overflow-y: auto; }
+    body.reading #playlist .track-item { flex: 0 0 34px; min-height: 34px; padding: 2px 8px; }
+    body.reading #playlist .track-meta strong { font-size: .82rem; line-height: 15px; }
+    body.reading #playlist .track-meta span { display: block; font-size: .65rem; line-height: 12px; }
+    body.reading #playlist .lyric-pill { padding: 2px 5px; font-size: .62rem; }
+    @media(max-width: 350px) { .controls { gap: 5px; padding: 0 43px; } .side-control { width: 36px; height: 36px; } }
+
+    .search-trigger { position:absolute; left:47px; width:24px; height:32px; display:grid; place-items:center; background:none; border:0; color:#fff; cursor:pointer; }
+    .search-trigger[aria-expanded="true"] { color:var(--cyan); }
+    .controls { padding:0 76px 0 78px; gap:8px; }
+    .controls .ctrl-btn { flex-shrink:0; }
+    #search-box[hidden] { display:none !important; }
+    body.reading .playlist-card { padding:4px 6px; }
+    body.reading #playlist { max-height:71px; }
+    .lyrics-scroll { overflow-x:hidden; min-width:0; }
+    .lyrics-scroll.mode-lyrics-only .line-lyric { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .lyrics-scroll.mode-chords { font-size:var(--fit-font, .92rem); }
+    .lyrics-scroll.mode-chords .line-intro { white-space:pre; }
+    @media(max-width:380px) { .controls { padding:0 62px 0 65px; gap:5px; } .search-trigger { left:38px; width:22px; } .side-control { width:36px; height:36px; } .controls .ctrl-btn { width:34px; height:34px; } .controls .ctrl-btn.play-main { width:40px; height:40px; } }
     </style>
 </head>
 <body>
@@ -527,12 +560,6 @@
 
     <!-- Tela de Letra (abre automaticamente ao clicar em uma música) -->
     <section class="lyrics-stage" id="lyrics-stage">
-      <div class="lyrics-topbar">
-        <button class="icon-action" onclick="closeLyricsView()" title="Voltar à lista">← Lista</button>
-        <div class="lyrics-song-title" id="lyrics-title">Título da Música</div>
-        <button class="icon-action chord-toggle on" id="btn-toggle-chords" onclick="toggleChordsMode()" title="Mostrar ou ocultar cifras em amarelo">Cifra: ON</button>
-        <button class="icon-action" onclick="toggleLyricsEditor()" title="Editar letra ou cifra">•••</button>
-      </div>
       <div class="lyrics-category-tag" id="lyrics-category-label">Hinos • ICISP</div>
 
       <div class="lyrics-scroll mode-chords" id="lyrics-display"></div>
@@ -561,9 +588,12 @@
       </div>
 
       <div class="controls">
+        <button class="icon-action side-control list-control" onclick="closeLyricsView(); document.getElementById('playlist-card').scrollIntoView({block:'nearest'});" title="Voltar à lista">← <small>Lista</small></button>
+        <button class="search-trigger" id="search-trigger" onclick="toggleSearch()" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
         <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Play / Pause">▶</button>
         <button class="ctrl-btn" onclick="nextTrack()" title="Próxima">⏭</button>
+        <button class="icon-action chord-toggle on side-control cifra-control" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true" title="Mostrar ou ocultar cifras">Cifra</button>
       </div>
 
       <audio id="audio-el" preload="metadata"></audio>
@@ -571,14 +601,8 @@
 
     <!-- Lista de Músicas da Categoria Ativa -->
     <section class="card playlist-card" id="playlist-card">
-      <div class="playlist-header">
-        <span id="playlist-label">Músicas (<span id="count">0</span>)</span>
-        <div style="display:flex;gap:6px;">
-          <button class="btn-small" onclick="openAddTrackModal()">+ Faixa</button>
-          <button class="btn-small" onclick="copyShareLink()">🔗 Link</button>
-        </div>
-      </div>
-      <input type="search" class="search-input" id="search-box" placeholder="🔍 Buscar música pelo nome ou número..." oninput="renderPlaylist()" />
+      <span id="playlist-label" hidden><span id="count">0</span></span>
+      <input hidden type="search" class="search-input" id="search-box" placeholder="Buscar música pelo nome ou número..." oninput="renderPlaylist()" />
       <ul id="playlist"></ul>
     </section>
   </div>
@@ -665,10 +689,10 @@
       if (!btn) return;
       if (showChords) {
         btn.classList.add('on');
-        btn.textContent = 'Cifra: ON';
+        btn.textContent = 'Cifra'; btn.setAttribute('aria-pressed', 'true');
       } else {
         btn.classList.remove('on');
-        btn.textContent = 'Cifra: OFF';
+        btn.textContent = 'Cifra'; btn.setAttribute('aria-pressed', 'false');
       }
     }
 
@@ -788,8 +812,27 @@
 
     function normalizeSearch(value) { return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 
+    function catalogNumber(t) {
+      return (String(t.filename || '').match(/\(\s*(\d+[A-Za-z]?)\s*\)/) || [])[1] || String(t.songNumber || '');
+    }
+    function displayTitle(t) {
+      const num = catalogNumber(t);
+      if (!num) return t.title;
+      const name = String(t.filename || t.title).replace(/\.mp3$/i,'').replace(/^\d+\s+/, '').replace(/\s*\(\s*\d+[A-Za-z]?\s*\)/g,'').replace(/\s+play\s*back\s*$/i,'').trim();
+      return num.toUpperCase() + ' - ' + name;
+    }
+    function sortCatalog(cat) {
+      const selected = cat.id === activeCategoryId ? cat.tracks[currentIndex] : null;
+      cat.tracks.sort((a,b) => {
+        const x = catalogNumber(a), y = catalogNumber(b);
+        return (!x - !y) || x.localeCompare(y,'pt-BR',{numeric:true,sensitivity:'base'}) || displayTitle(a).localeCompare(displayTitle(b),'pt-BR');
+      });
+      if (selected) currentIndex = cat.tracks.indexOf(selected);
+    }
+
     function renderPlaylist() {
       const cat = getActiveCategory();
+      sortCatalog(cat);
       const ul = document.getElementById('playlist');
       const query = normalizeSearch(document.getElementById('search-box').value || '');
       const countEl = document.getElementById('count');
@@ -798,12 +841,12 @@
 
       const filtered = cat.tracks
         .map((t, idx) => ({ track: t, index: idx }))
-        .filter(({ track }) => !query || query.split(/\s+/).every(word => normalizeSearch([track.title, track.artist, track.filename, track.songNumber, track.lyrics].join(' ')).includes(word)));
+        .filter(({ track }) => !query || query.split(/\s+/).every(word => normalizeSearch([displayTitle(track), track.title, track.artist, track.filename, track.songNumber, track.lyrics].join(' ')).includes(word)));
 
       if (filtered.length === 0) {
         ul.innerHTML = `<li style="color:rgba(255,255,255,0.6);font-size:0.82rem;text-align:center;padding:16px;line-height:1.45;">
           Nenhuma faixa encontrada na busca ou na pasta <strong>${escapeHtml(cat.folder)}</strong> ainda.<br/>
-          Clique em <strong>+ Faixa</strong> acima para adicionar os MP3 desta pasta.
+
         </li>`;
         return;
       }
@@ -816,7 +859,7 @@
         return `
           <li class="track-item ${i === currentIndex ? 'active' : ''}" onclick="playTrack(${i}, true)">
             <div class="track-meta">
-              <strong>${i === currentIndex ? '▶ ' : ''}${escapeHtml(t.title)}</strong>
+              <strong>${i === currentIndex ? '▶ ' : ''}${escapeHtml(displayTitle(t))}</strong>
               <span>${escapeHtml(t.artist || cat.label)}</span>
             </div>
             <span class="${pillClass}">${pillText}</span>
@@ -848,6 +891,32 @@
       });
     }
 
+
+    function toggleSearch() {
+      const input = document.getElementById('search-box');
+      input.hidden = !input.hidden;
+      document.getElementById('search-trigger').setAttribute('aria-expanded', String(!input.hidden));
+      if (!input.hidden) input.focus();
+      else { input.value = ''; renderPlaylist(); }
+    }
+    function fitLyricsWidth() {
+      const el = document.getElementById('lyrics-display');
+      if (!el.clientWidth || !el.classList.contains('mode-chords')) return;
+      el.style.setProperty('--fit-font', '.92rem');
+      const cs = getComputedStyle(el);
+      const available = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      let ratio = 1;
+      for (const line of el.querySelectorAll('.line-chord,.line-lyric,.line-intro')) {
+        const range = document.createRange(); range.selectNodeContents(line);
+        const style = getComputedStyle(line);
+        const width = range.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth);
+        if (width > available) ratio = Math.min(ratio, (available - 2) / width);
+      }
+      el.style.setProperty('--fit-font', `${parseFloat(cs.fontSize) * ratio}px`);
+    }
+    new ResizeObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'));
+    new MutationObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'), {childList:true, attributes:true, attributeFilter:['class']});
+
     function renderLyricsContent(track) {
       const display = document.getElementById('lyrics-display');
       const hasStructured = Array.isArray(track.lines) && track.lines.length > 0;
@@ -856,7 +925,7 @@
         display.className = 'lyrics-scroll mode-lyrics-only';
         display.innerHTML = `<div class="lyrics-empty-hint">
           Ainda não há letra salva para <strong>${escapeHtml(track.title)}</strong>.<br/><br/>
-          Toque em <strong>•••</strong> no canto superior direito para colar a letra desta canção.
+          A letra desta canção ainda não está disponível.
         </div>`;
         return;
       }
@@ -889,9 +958,7 @@
     }
 
     function openLyricsView(track, cat) {
-      document.getElementById('lyrics-title').textContent = track.title;
-      const numLabel = track.songNumber ? ` • Caderno #${track.songNumber}` : '';
-      document.getElementById('lyrics-category-label').textContent = `${cat.label} • ICISP${numLabel}`;
+      document.getElementById('lyrics-category-label').textContent = displayTitle(track);
       const display = document.getElementById('lyrics-display');
       const editor = document.getElementById('lyrics-editor');
       editor.classList.remove('open');
@@ -901,7 +968,7 @@
 
       document.body.classList.add('reading');
       document.getElementById('lyrics-stage').classList.add('active');
-      document.getElementById('playlist-card').classList.add('hidden');
+      document.getElementById('playlist-card').classList.remove('hidden');
       document.getElementById('main-header').style.display = 'none';
       document.getElementById('player-card').classList.add('compact');
     }
@@ -988,7 +1055,7 @@
       if (idx < 0 || idx >= cat.tracks.length) return;
       currentIndex = idx;
       const t = cat.tracks[idx];
-      document.getElementById('track-title').textContent = t.title;
+      document.getElementById('track-title').textContent = displayTitle(t);
       document.getElementById('track-artist').textContent = t.artist || cat.label;
       statusBadge.textContent = autoStart ? 'Tocando...' : 'Pronto para tocar';
       seekBar.value = 0;
