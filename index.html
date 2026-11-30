@@ -543,13 +543,24 @@
     .controls .ctrl-btn { flex-shrink:0; }
     #search-box[hidden] { display:none !important; }
     body.reading .playlist-card { padding:4px 6px; }
-    body.reading #playlist { max-height:71px; }
+    body.reading #playlist { max-height:182px; }
     .lyrics-scroll { overflow-x:hidden; min-width:0; }
     .lyrics-scroll.mode-lyrics-only .line-lyric { white-space:pre-wrap; overflow-wrap:anywhere; }
     .lyrics-scroll.mode-chords { font-size:var(--fit-font, .92rem); }
     .lyrics-scroll.mode-chords .line-intro { white-space:pre; }
     @media(max-width:380px) { .controls { padding:0 62px 0 65px; gap:5px; } .search-trigger { left:38px; width:22px; } .side-control { width:36px; height:36px; } .controls .ctrl-btn { width:34px; height:34px; } .controls .ctrl-btn.play-main { width:40px; height:40px; } }
-    </style>
+    
+    .list-control { background: rgba(255,215,0,.14); border-color: rgba(255,215,0,.65); }
+    .list-control svg { width: 94%; height: auto; }
+    .cifra-control { font-size: .78rem; font-weight: 800; }
+    .search-trigger { left: 52px; width: 28px; color: #fff; }
+    .controls { padding-left: 84px; }
+    @media(max-width:380px) { .search-trigger { left: 40px; width: 25px; } .controls { padding-left: 68px; padding-right: 40px; } .cifra-control { font-size: .69rem; } }
+    @media(max-height:600px) { body.reading #playlist { max-height:145px; } }
+    .lyrics-scroll.mode-chords { font-size: 1.84rem; }
+    .chord-group { min-width: 0; }
+    .chord-group .line-chord, .chord-group .line-lyric, .chord-group .line-intro { font-size: inherit; }
+</style>
 </head>
 <body>
   <div class="container">
@@ -588,12 +599,12 @@
       </div>
 
       <div class="controls">
-        <button class="icon-action side-control list-control" onclick="closeLyricsView(); document.getElementById('playlist-card').scrollIntoView({block:'nearest'});" title="Voltar à lista">← <small>Lista</small></button>
-        <button class="search-trigger" id="search-trigger" onclick="toggleSearch()" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+        <button class="icon-action side-control list-control" onclick="closeLyricsView(); document.getElementById('playlist-card').scrollIntoView({block:'nearest'});" title="Voltar à lista" aria-label="Voltar à lista"><svg width="40" height="28" viewBox="0 0 44 30" aria-hidden="true"><defs><linearGradient id="list-gradient" x2="1" y2="1"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M1 15 14 2 V7 H42 V23 H14 V28 Z" fill="url(#list-gradient)"/><text x="25" y="18.5" text-anchor="middle" fill="white" font-size="9" font-weight="800">LISTA</text></svg></button>
+        <button class="search-trigger" id="search-trigger" onclick="toggleSearch()" aria-label="Buscar música" aria-expanded="false" title="Buscar música"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
         <button class="ctrl-btn" onclick="prevTrack()" title="Anterior">⏮</button>
         <button class="ctrl-btn play-main" id="btn-play" onclick="togglePlay()" title="Play / Pause">▶</button>
         <button class="ctrl-btn" onclick="nextTrack()" title="Próxima">⏭</button>
-        <button class="icon-action chord-toggle on side-control cifra-control" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true" title="Mostrar ou ocultar cifras">Cifra</button>
+        <button class="icon-action chord-toggle on side-control cifra-control" id="btn-toggle-chords" onclick="toggleChordsMode()" aria-pressed="true" title="Mostrar ou ocultar cifras">CIFRA</button>
       </div>
 
       <audio id="audio-el" preload="metadata"></audio>
@@ -689,10 +700,10 @@
       if (!btn) return;
       if (showChords) {
         btn.classList.add('on');
-        btn.textContent = 'Cifra'; btn.setAttribute('aria-pressed', 'true');
+        btn.textContent = 'CIFRA'; btn.setAttribute('aria-pressed', 'true');
       } else {
         btn.classList.remove('on');
-        btn.textContent = 'Cifra'; btn.setAttribute('aria-pressed', 'false');
+        btn.textContent = 'CIFRA'; btn.setAttribute('aria-pressed', 'false');
       }
     }
 
@@ -902,17 +913,22 @@
     function fitLyricsWidth() {
       const el = document.getElementById('lyrics-display');
       if (!el.clientWidth || !el.classList.contains('mode-chords')) return;
-      el.style.setProperty('--fit-font', '.92rem');
       const cs = getComputedStyle(el);
-      const available = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      let ratio = 1;
-      for (const line of el.querySelectorAll('.line-chord,.line-lyric,.line-intro')) {
-        const range = document.createRange(); range.selectNodeContents(line);
-        const style = getComputedStyle(line);
-        const width = range.getBoundingClientRect().width + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + parseFloat(style.borderLeftWidth);
-        if (width > available) ratio = Math.min(ratio, (available - 2) / width);
+      const available = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const target = 1.84 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      for (const group of el.querySelectorAll('.chord-group')) {
+        let ratio = 1;
+        for (const line of group.children) {
+          const st = getComputedStyle(line);
+          ctx.font = `${st.fontWeight} ${target}px ${st.fontFamily}`;
+          const value = line.classList.contains('line-lyric') ? line.textContent.toLocaleUpperCase('pt-BR') : line.textContent;
+          const width = ctx.measureText(value).width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) + parseFloat(st.borderLeftWidth);
+          if (width > available) ratio = Math.min(ratio, available / width);
+        }
+        group.style.fontSize = `${target * ratio}px`;
       }
-      el.style.setProperty('--fit-font', `${parseFloat(cs.fontSize) * ratio}px`);
     }
     new ResizeObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'));
     new MutationObserver(fitLyricsWidth).observe(document.getElementById('lyrics-display'), {childList:true, attributes:true, attributeFilter:['class']});
@@ -940,6 +956,18 @@
           if (item.type === 'chord') return `<div class="line-chord">${escapeHtml(item.text)}</div>`;
           return `<div class="line-lyric">${escapeHtml(item.text)}</div>`;
         }).join('');
+        // Keep each chord line and its following lyric at the same scale.
+        let group = null;
+        for (const line of Array.from(display.children)) {
+          if (!group) {
+            group = document.createElement('div');
+            group.className = 'chord-group';
+            display.insertBefore(group, line);
+          }
+          group.appendChild(line);
+          if (!line.classList.contains('line-chord')) group = null;
+        }
+        fitLyricsWidth();
       } else {
         display.className = 'lyrics-scroll mode-lyrics-only';
         const filtered = linesToRender.filter(item => item.type === 'lyric' || item.type === 'empty');
